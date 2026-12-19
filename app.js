@@ -3,16 +3,15 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 // ---------- data stores ----------
 // Both stores expose the same async API: list, add, update, remove, removeDone.
 
-async function createSupabaseStore() {
-  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+function createSupabaseStore(db) {
   const table = () => db.from("todos");
   const check = ({ data, error }) => {
     if (error) throw new Error(error.message);
     return data;
   };
+  // Row-level security limits every query to the signed-in user's own rows,
+  // and user_id defaults to auth.uid() on insert.
   return {
-    label: "Saved to Supabase",
     list: async () => check(await table().select("*").order("created_at", { ascending: true })),
     add: async (title) => check(await table().insert({ title }).select().single()),
     update: async (id, patch) => check(await table().update(patch).eq("id", id).select().single()),
@@ -26,7 +25,6 @@ function createLocalStore() {
   const read = () => JSON.parse(localStorage.getItem(KEY) || "[]");
   const write = (rows) => localStorage.setItem(KEY, JSON.stringify(rows));
   return {
-    label: "Local mode: saved in this browser only",
     list: async () => read(),
     add: async (title) => {
       const rows = read();
@@ -44,8 +42,15 @@ function createLocalStore() {
   };
 }
 
-// ---------- UI ----------
+// ---------- UI elements ----------
 const $ = (sel) => document.querySelector(sel);
+const authView = $("#auth-view");
+const todoView = $("#todo-view");
+const authForm = $("#auth-form");
+const emailInput = $("#email");
+const passwordInput = $("#password");
+const authMessage = $("#auth-message");
+const signOutBtn = $("#sign-out");
 const form = $("#add-form");
 const input = $("#new-title");
 const listEl = $("#list");
@@ -54,13 +59,20 @@ const countEl = $("#count");
 const errorEl = $("#error");
 const modeEl = $("#mode");
 
-let store;
+let db = null; // Supabase client, or null in local mode
+let store = null;
+let currentUserId = null;
 let todos = [];
 let filter = "all";
 
 function showError(err) {
   errorEl.textContent = err ? `Something went wrong: ${err.message || err}` : "";
   errorEl.hidden = !err;
+}
+
+function showAuthMessage(text) {
+  authMessage.textContent = text || "";
+  authMessage.hidden = !text;
 }
 
 async function run(action) {
@@ -73,6 +85,7 @@ async function run(action) {
   }
 }
 
+// ---------- to-do list ----------
 function render() {
   const visible = todos.filter((t) =>
     filter === "active" ? !t.is_done : filter === "done" ? t.is_done : true
@@ -191,11 +204,116 @@ $("#clear-done").addEventListener("click", () =>
   })
 );
 
-// ---------- start ----------
-run(async () => {
-  store = SUPABASE_ANON_KEY ? await createSupabaseStore() : createLocalStore();
-  modeEl.textContent = store.label;
-  modeEl.hidden = false;
+async function loadTodos() {
   todos = await store.list();
   render();
+}
+
+// ---------- signing in and out ----------
+function showSignedOut() {
+  currentUserId = null;
+  todos = [];
+  todoView.hidden = true;
+  authView.hidden = false;
+  signOutBtn.hidden = true;
+  modeEl.hidden = true;
+}
+
+function showSignedIn(user) {
+  authView.hidden = true;
+  todoView.hidden = false;
+  signOutBtn.hidden = false;
+  modeEl.textContent = user.email;
+  modeEl.hidden = false;
+  passwordInput.value = "";
+  showAuthMessage(null);
+  if (user.id !== currentUserId) {
+    currentUserId = user.id;
+    run(loadTodos);
+  }
+}
+
+function setAuthBusy(busy) {
+  authForm.querySelectorAll("button").forEach((b) => (b.disabled = busy));
+}
+
+function friendlyAuthError(error) {
+  const msg = error.message || String(error);
+  if (/invalid login credentials/i.test(msg)) return "Wrong email or password.";
+  if (/email not confirmed/i.test(msg)) return "Confirm your email first: open the link we sent you, then sign in.";
+  if (/already registered/i.test(msg)) return "That email already has an account. Sign in instead.";
+  return msg;
+}
+
+async function authAction(action) {
+  showError(null);
+  showAuthMessage(null);
+  if (!authForm.reportValidity()) return;
+  setAuthBusy(true);
+  try {
+    await action(emailInput.value.trim(), passwordInput.value);
+  } catch (err) {
+    showError({ message: friendlyAuthError(err) });
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
+authForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  authAction(async (email, password) => {
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+  });
+});
+
+$("#sign-up").addEventListener("click", () =>
+  authAction(async (email, password) => {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: location.origin + location.pathname },
+    });
+    if (error) throw error;
+    // With email confirmation on, Supabase returns no session until the link is opened.
+    // An existing confirmed address also comes back with no identities and no session.
+    if (!data.session) {
+      passwordInput.value = "";
+      showAuthMessage(`Almost done: we sent a confirmation link to ${email}. Open it, then sign in here.`);
+    }
+  })
+);
+
+signOutBtn.addEventListener("click", () =>
+  run(async () => {
+    const { error } = await db.auth.signOut();
+    if (error) throw error;
+  })
+);
+
+// ---------- start ----------
+async function start() {
+  if (!SUPABASE_ANON_KEY) {
+    // Local mode: no Supabase, no sign-in, to-dos stay in this browser.
+    store = createLocalStore();
+    modeEl.textContent = "Local mode: saved in this browser only";
+    modeEl.hidden = false;
+    todoView.hidden = false;
+    await run(loadTodos);
+    return;
+  }
+
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  store = createSupabaseStore(db);
+
+  // Don't await Supabase calls inside this callback; defer them instead.
+  db.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => (session ? showSignedIn(session.user) : showSignedOut()), 0);
+  });
+}
+
+start().catch((err) => {
+  console.error(err);
+  showError(err);
 });

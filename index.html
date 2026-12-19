@@ -10,29 +10,51 @@
   <main class="card">
     <header class="head">
       <h1>To-do</h1>
-      <span id="mode" class="mode" hidden></span>
+      <div class="who">
+        <span id="mode" class="mode" hidden></span>
+        <button type="button" id="sign-out" class="link" hidden>Sign out</button>
+      </div>
     </header>
-
-    <form id="add-form" class="add" autocomplete="off">
-      <label for="new-title" class="sr-only">New to-do</label>
-      <input id="new-title" type="text" placeholder="What needs doing?" maxlength="500" required />
-      <button type="submit">Add</button>
-    </form>
 
     <p id="error" class="error" role="alert" hidden></p>
 
-    <ul id="list" class="list" aria-live="polite"></ul>
-    <p id="empty" class="empty" hidden>Nothing here yet.</p>
+    <!-- Signed out -->
+    <section id="auth-view" hidden>
+      <p class="intro">Sign in to see your to-do list.</p>
+      <form id="auth-form" class="auth" autocomplete="on">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required />
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" minlength="6" required />
+        <div class="auth-actions">
+          <button type="submit" id="sign-in" class="primary">Sign in</button>
+          <button type="button" id="sign-up" class="secondary">Create account</button>
+        </div>
+      </form>
+      <p id="auth-message" class="notice" role="status" hidden></p>
+    </section>
 
-    <footer class="foot">
-      <span id="count"></span>
-      <div class="filters" role="group" aria-label="Filter">
-        <button type="button" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" data-filter="active" aria-pressed="false">Active</button>
-        <button type="button" data-filter="done" aria-pressed="false">Done</button>
-      </div>
-      <button type="button" id="clear-done" class="link" style="visibility: hidden">Clear done</button>
-    </footer>
+    <!-- Signed in -->
+    <section id="todo-view" hidden>
+      <form id="add-form" class="add" autocomplete="off">
+        <label for="new-title" class="sr-only">New to-do</label>
+        <input id="new-title" type="text" placeholder="What needs doing?" maxlength="500" required />
+        <button type="submit" class="primary">Add</button>
+      </form>
+
+      <ul id="list" class="list" aria-live="polite"></ul>
+      <p id="empty" class="empty" hidden>Nothing here yet.</p>
+
+      <footer class="foot">
+        <span id="count"></span>
+        <div class="filters" role="group" aria-label="Filter">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="active" aria-pressed="false">Active</button>
+          <button type="button" data-filter="done" aria-pressed="false">Done</button>
+        </div>
+        <button type="button" id="clear-done" class="link" style="visibility: hidden">Clear done</button>
+      </footer>
+    </section>
   </main>
 
   <script type="module" src="app.js"></script>

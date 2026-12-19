@@ -63,14 +63,45 @@ button {
   cursor: pointer;
   border-radius: 8px;
 }
-.add button {
+.primary, .secondary {
   padding: 10px 18px;
+  font-weight: 600;
+}
+.primary {
   border: 0;
   background: var(--accent);
   color: var(--accent-text);
-  font-weight: 600;
 }
-.add button:disabled { opacity: .6; cursor: default; }
+.secondary {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+}
+.primary:disabled, .secondary:disabled { opacity: .6; cursor: default; }
+
+.who { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.who .mode { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.intro { margin: 0 0 16px; color: var(--muted); }
+.auth { display: grid; gap: 6px; }
+.auth label { font-size: .9rem; font-weight: 600; margin-top: 6px; }
+.auth input {
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.auth input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.auth-actions { display: flex; gap: 8px; margin-top: 14px; }
+.notice {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: .9rem;
+}
 
 .error { color: var(--danger); margin: 12px 0 0; font-size: .9rem; }
 .empty { color: var(--muted); text-align: center; margin: 24px 0 8px; }
