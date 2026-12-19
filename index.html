@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>To-do</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="card">
+    <header class="head">
+      <h1>To-do</h1>
+      <span id="mode" class="mode" hidden></span>
+    </header>
+
+    <form id="add-form" class="add" autocomplete="off">
+      <label for="new-title" class="sr-only">New to-do</label>
+      <input id="new-title" type="text" placeholder="What needs doing?" maxlength="500" required />
+      <button type="submit">Add</button>
+    </form>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <ul id="list" class="list" aria-live="polite"></ul>
+    <p id="empty" class="empty" hidden>Nothing here yet.</p>
+
+    <footer class="foot">
+      <span id="count"></span>
+      <div class="filters" role="group" aria-label="Filter">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="active" aria-pressed="false">Active</button>
+        <button type="button" data-filter="done" aria-pressed="false">Done</button>
+      </div>
+      <button type="button" id="clear-done" class="link" style="visibility: hidden">Clear done</button>
+    </footer>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
